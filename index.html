@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1280" />
+<title>GCGRA — Treasury & Cash Flow Command Center</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #1A56DB;
+    --green: #0D9E6A;
+    --amber: #D97706;
+    --red: #DC2626;
+    --purple: #7C3AED;
+    --bg: #F7F9FC;
+    --panel: #FFFFFF;
+    --border: #E5E7EB;
+    --text: #111827;
+    --muted: #6B7280;
+    --light: #9CA3AF;
+    --sidebar-w: 200px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+    background: #FFFFFF;
+    border-right: 1px solid var(--border);
+    padding: 22px 16px;
+    display: flex; flex-direction: column;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 28px;
+  }
+  .brand-logo {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--navy), #2E6FE0);
+    color: #FFF; display: grid; place-items: center;
+    font-weight: 700; font-size: 14px; letter-spacing: 0.5px;
+  }
+  .brand-name { font-weight: 700; font-size: 13px; line-height: 1.2; }
+  .brand-name span { display: block; color: var(--muted); font-weight: 500; font-size: 11px; }
+
+  .nav-section { margin-bottom: 22px; }
+  .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--light); margin-bottom: 8px; padding-left: 10px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 7px;
+    font-size: 12.5px; color: var(--text); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: #F3F4F6; }
+  .nav-item.active { background: rgba(26,86,219,0.08); color: var(--navy); font-weight: 600; }
+  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--light); }
+  .nav-item.active .dot { background: var(--navy); }
+
+  .sidebar-foot {
+    margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #1A56DB, #7C3AED);
+    color: #FFF; display: grid; place-items: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .avatar-meta { font-size: 11.5px; line-height: 1.25; }
+  .avatar-meta strong { display: block; }
+  .avatar-meta span { color: var(--muted); font-size: 10.5px; }
+
+  /* ---------- Main ---------- */
+  .main { margin-left: var(--sidebar-w); }
+
+  /* Topbar */
+  .topbar {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex; align-items: center; gap: 24px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .page-title { font-size: 16px; font-weight: 700; }
+  .page-sub { color: var(--muted); font-size: 12px; }
+  .tabs { margin-left: auto; display: flex; gap: 4px; background: #F3F4F6; padding: 4px; border-radius: 8px; }
+  .tab {
+    padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    color: var(--muted); cursor: pointer; border: none; background: transparent;
+  }
+  .tab.active { background: #FFFFFF; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .topbar-action {
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600;
+    background: var(--navy); color: #FFF; border: none; border-radius: 7px;
+    cursor: pointer;
+  }
+
+  /* Content */
+  .content { padding: 22px 28px 32px; }
+
+  /* KPI cards */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--navy);
+  }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.purple::before { background: var(--purple); }
+
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .kpi-value { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.1; }
+  .kpi-value small { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .kpi-delta { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; margin-top: 6px; }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+  .kpi-delta.neutral { color: var(--muted); }
+  .kpi-foot { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Alert strip */
+  .alert-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    margin-bottom: 18px;
+  }
+  .alert {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .alert-icon {
+    width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center;
+    flex-shrink: 0; font-size: 14px; font-weight: 700;
+  }
+  .alert.red .alert-icon { background: rgba(220,38,38,0.1); color: var(--red); }
+  .alert.amber .alert-icon { background: rgba(217,119,6,0.1); color: var(--amber); }
+  .alert.green .alert-icon { background: rgba(13,158,106,0.1); color: var(--green); }
+  .alert-title { font-size: 12.5px; font-weight: 700; margin-bottom: 2px; }
+  .alert-body { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+  /* Panel grid */
+  .panel-grid { display: grid; gap: 16px; margin-bottom: 18px; }
+  .panel-grid.two { grid-template-columns: 1.6fr 1fr; }
+  .panel-grid.split { grid-template-columns: 1fr 1fr; }
+  .panel-grid.three { grid-template-columns: repeat(3, 1fr); }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .panel-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .panel-title { font-size: 13.5px; font-weight: 700; }
+  .panel-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .panel-action {
+    font-size: 11px; color: var(--navy); background: rgba(26,86,219,0.08);
+    padding: 4px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; border: none;
+  }
+
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 280px; }
+  .chart-wrap.short { height: 180px; }
+
+  /* Custom legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); font-weight: 600; padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 10px; border-bottom: 1px solid #F3F4F6;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 10.5px; font-weight: 600;
+  }
+  .badge.green { background: rgba(13,158,106,0.1); color: var(--green); }
+  .badge.amber { background: rgba(217,119,6,0.12); color: var(--amber); }
+  .badge.red { background: rgba(220,38,38,0.1); color: var(--red); }
+  .badge.navy { background: rgba(26,86,219,0.08); color: var(--navy); }
+  .badge.grey { background: #F3F4F6; color: var(--muted); }
+
+  .progress-track {
+    width: 100px; height: 6px; background: #F3F4F6; border-radius: 3px; overflow: hidden;
+    display: inline-block; vertical-align: middle; margin-right: 8px;
+  }
+  .progress-fill { height: 100%; border-radius: 3px; }
+
+  /* Footer */
+  .footnote {
+    font-size: 11px; color: var(--muted); margin-top: 18px; padding: 12px 14px;
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px;
+    line-height: 1.5;
+  }
+  .footnote strong { color: var(--text); }
+
+  /* Headline value rows in alert */
+  .alert-meta { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; }
+  .alert-meta strong { font-size: 14px; font-weight: 700; color: var(--text); }
+  .alert-meta span { font-size: 11px; color: var(--muted); }
+
+  /* Reserve gauge */
+  .gauge-wrap { display: flex; align-items: center; gap: 16px; }
+  .gauge-text { flex: 1; }
+  .gauge-text .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .gauge-text .value { font-size: 22px; font-weight: 700; margin: 4px 0; }
+  .gauge-text .target { font-size: 11.5px; color: var(--muted); }
+  .gauge-text .delta { font-size: 11.5px; font-weight: 600; color: var(--green); margin-top: 4px; }
+
+  /* Stat row inside panels */
+  .stat-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+  .stat { padding: 10px 12px; background: #F9FAFB; border-radius: 8px; }
+  .stat .l { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .stat .v { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .stat .d { font-size: 11px; margin-top: 2px; }
+  .stat .d.up { color: var(--green); }
+  .stat .d.down { color: var(--red); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">G</div>
+    <div class="brand-name">GCGRA<span>Finance</span></div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Treasury</div>
+    <div class="nav-item active"><span class="dot"></span>Cash Command</div>
+    <div class="nav-item"><span class="dot"></span>Bank Positions</div>
+    <div class="nav-item"><span class="dot"></span>Forecast</div>
+    <div class="nav-item"><span class="dot"></span>Reserves</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">FP&amp;A</div>
+    <div class="nav-item"><span class="dot"></span>Budget vs Actual</div>
+    <div class="nav-item"><span class="dot"></span>Department P&amp;L</div>
+    <div class="nav-item"><span class="dot"></span>License Revenue</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Sector</div>
+    <div class="nav-item"><span class="dot"></span>Licensee Health</div>
+    <div class="nav-item"><span class="dot"></span>Macro Indicators</div>
+  </div>
+
+  <div class="sidebar-foot">
+    <div class="avatar">DM</div>
+    <div class="avatar-meta">
+      <strong>CA D. Majithia</strong>
+      <span>FP&amp;A &amp; Treasury</span>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <div class="page-title">Treasury &amp; Cash Flow Command Center</div>
+      <div class="page-sub">Federal Authority · UAE · All figures in AED unless stated · Illustrative data</div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab">WTD</button>
+      <button class="tab">MTD</button>
+      <button class="tab active">QTD</button>
+      <button class="tab">YTD</button>
+    </div>
+    <button class="topbar-action">Export Pack</button>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI ROW -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Cash &amp; Equivalents</div>
+        <div class="kpi-value">AED 487.2 <small>M</small></div>
+        <div class="kpi-delta up">▲ +AED 32.4M  vs last close</div>
+        <div class="kpi-foot">Across 8 accounts · 3 banks</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">13-Week Forecast Min</div>
+        <div class="kpi-value">AED 312.8 <small>M</small></div>
+        <div class="kpi-delta up">▲ +18.2% vs prior forecast</div>
+        <div class="kpi-foot">Lowest projected balance · Wk 9</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">License Fee AR</div>
+        <div class="kpi-value">AED 64.3 <small>M</small></div>
+        <div class="kpi-delta down">▼ +AED 4.1M overdue &gt;30d</div>
+        <div class="kpi-foot">12 licensees · DSO 38 days</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Reserve Coverage</div>
+        <div class="kpi-value">142% <small>of mandate</small></div>
+        <div class="kpi-delta up">▲ +6 pp vs Q3</div>
+        <div class="kpi-foot">Regulatory + contingency reserves</div>
+      </div>
+    </div>
+
+    <!-- ALERT STRIP -->
+    <div class="alert-strip">
+      <div class="alert red">
+        <div class="alert-icon">!</div>
+        <div>
+          <div class="alert-title">Forecast breach risk · Week 11</div>
+          <div class="alert-body">Projected balance dips to AED 285M, ~AED 15M below operating minimum. Driver: Q1 federal tranche timing.</div>
+        </div>
+      </div>
+      <div class="alert amber">
+        <div class="alert-icon">⏱</div>
+        <div>
+          <div class="alert-title">3 licensee fees overdue</div>
+          <div class="alert-body">AED 12.8M outstanding &gt;30 days. LIC-007 (AED 6.4M) · LIC-014 (AED 3.9M) · LIC-021 (AED 2.5M)</div>
+        </div>
+      </div>
+      <div class="alert green">
+        <div class="alert-icon">✓</div>
+        <div>
+          <div class="alert-title">Bank covenant compliance</div>
+          <div class="alert-body">All 4 bank facilities within agreed thresholds. Next review: 28 May.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 13-WEEK FORECAST + RESERVES -->
+    <div class="panel-grid two">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">13-Week Rolling Cash Flow Forecast</div>
+            <div class="panel-sub">Projected balance vs operating minimum · AED M</div>
+          </div>
+          <button class="panel-action">Adjust assumptions</button>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#1A56DB"></div>Projected balance</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#0D9E6A"></div>Inflows</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#DC2626"></div>Outflows</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#9CA3AF; border:1px dashed #6B7280"></div>Operating minimum (AED 300M)</div>
+        </div>
+        <div class="chart-wrap tall"><canvas id="forecastChart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Reserve Coverage</div>
+            <div class="panel-sub">Regulatory mandate + contingency</div>
+          </div>
+        </div>
+        <div class="gauge-wrap">
+          <div style="width:130px; height:130px;"><canvas id="reserveGauge"></canvas></div>
+          <div class="gauge-text">
+            <div class="label">Coverage Ratio</div>
+            <div class="value">142%</div>
+            <div class="target">Mandate floor: 100% · Internal target: 130%</div>
+            <div class="delta">+6 pp QoQ</div>
+          </div>
+        </div>
+        <div class="stat-row" style="margin-top:14px;">
+          <div class="stat">
+            <div class="l">Regulatory Reserve</div>
+            <div class="v">AED 178M</div>
+            <div class="d up">+AED 12M QoQ</div>
+          </div>
+          <div class="stat">
+            <div class="l">Contingency</div>
+            <div class="v">AED 64M</div>
+            <div class="d up">+AED 4M QoQ</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BANK POSITIONS + INFLOW MIX -->
+    <div class="panel-grid split">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Cash Position by Bank &amp; Account</div>
+            <div class="panel-sub">UAE banks only · Operational + reserve accounts</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="bankChart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Quarterly Inflow Composition</div>
+            <div class="panel-sub">Sources of funds — QTD</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="inflowChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- LICENSEE AR TABLE -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">License Fee Receivables &amp; Collection Performance</div>
+          <div class="panel-sub">Top 8 licensees by outstanding balance · Aging buckets</div>
+        </div>
+        <button class="panel-action">View all 28</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Licensee</th>
+            <th>Category</th>
+            <th style="text-align:right;">Outstanding (AED M)</th>
+            <th>Aging</th>
+            <th>Collection score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>LIC-007</strong></td>
+            <td>Casino — Tier 1</td>
+            <td class="num">12.4</td>
+            <td><span class="badge red">61–90 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:42%; background:#DC2626"></span></span>42%</td>
+            <td><span class="badge red">Action</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-014</strong></td>
+            <td>Online Wagering</td>
+            <td class="num">8.9</td>
+            <td><span class="badge amber">31–60 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:64%; background:#D97706"></span></span>64%</td>
+            <td><span class="badge amber">Watch</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-002</strong></td>
+            <td>Casino — Tier 1</td>
+            <td class="num">7.1</td>
+            <td><span class="badge green">0–30 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:91%; background:#0D9E6A"></span></span>91%</td>
+            <td><span class="badge green">On track</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-021</strong></td>
+            <td>Sports Betting</td>
+            <td class="num">5.8</td>
+            <td><span class="badge amber">31–60 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:71%; background:#D97706"></span></span>71%</td>
+            <td><span class="badge amber">Watch</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-009</strong></td>
+            <td>Casino — Tier 2</td>
+            <td class="num">4.6</td>
+            <td><span class="badge green">0–30 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:88%; background:#0D9E6A"></span></span>88%</td>
+            <td><span class="badge green">On track</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-018</strong></td>
+            <td>Lottery Operator</td>
+            <td class="num">3.9</td>
+            <td><span class="badge green">0–30 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:96%; background:#0D9E6A"></span></span>96%</td>
+            <td><span class="badge green">On track</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-024</strong></td>
+            <td>Online Wagering</td>
+            <td class="num">2.4</td>
+            <td><span class="badge green">0–30 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:84%; background:#0D9E6A"></span></span>84%</td>
+            <td><span class="badge green">On track</span></td>
+          </tr>
+          <tr>
+            <td><strong>LIC-031</strong></td>
+            <td>Sports Betting</td>
+            <td class="num">1.8</td>
+            <td><span class="badge green">0–30 days</span></td>
+            <td><span class="progress-track"><span class="progress-fill" style="width:79%; background:#0D9E6A"></span></span>79%</td>
+            <td><span class="badge green">On track</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- BUDGET VS ACTUAL + FX -->
+    <div class="panel-grid split" style="margin-top:18px;">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Operating Budget vs Actual — QTD</div>
+            <div class="panel-sub">By department · AED M</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="budgetChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Bank Facility Utilization</div>
+            <div class="panel-sub">Available headroom across 4 facilities</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="facilityChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="footnote">
+      <strong>Built for GCGRA — Financial Planning Analyst portfolio piece by CA Darshan Majithia.</strong>
+      Designed around a federal regulatory authority's treasury workflow: 13-week rolling forecast with breach detection,
+      licensee receivables aging with collection scoring, reserve coverage against regulatory mandate, and bank facility headroom monitoring.
+      All data illustrative. Stack: HTML + Chart.js · Hosted on GitHub Pages · darshanmajithia.github.io
+    </div>
+  </div>
+</main>
+
+<script>
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = '#6B7280';
+
+  // ---- 13-week forecast ----
+  const weeks = ['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12','W13'];
+  const projected = [487, 472, 461, 445, 432, 418, 401, 388, 372, 358, 342, 365, 398];
+  const inflows  = [12, 28, 35, 18, 22, 15, 24, 19, 16, 21, 14, 88, 76];
+  const outflows = [27, 43, 46, 34, 35, 29, 41, 32, 32, 35, 30, 65, 43];
+
+  new Chart(document.getElementById('forecastChart'), {
+    type: 'bar',
+    data: {
+      labels: weeks,
+      datasets: [
+        { type: 'line', label: 'Projected balance', data: projected, borderColor: '#1A56DB', backgroundColor: 'rgba(26,86,219,0.08)',
+          tension: 0.35, borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#1A56DB', fill: true, yAxisID: 'y' },
+        { label: 'Inflows', data: inflows, backgroundColor: 'rgba(13,158,106,0.85)', borderRadius: 3, yAxisID: 'y1', barThickness: 10 },
+        { label: 'Outflows', data: outflows.map(v => -v), backgroundColor: 'rgba(220,38,38,0.85)', borderRadius: 3, yAxisID: 'y1', barThickness: 10 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: '#111827', padding: 10, cornerRadius: 6, titleFont: { size: 11 }, bodyFont: { size: 11 },
+          callbacks: { label: ctx => ctx.dataset.label + ': AED ' + Math.abs(ctx.raw) + 'M' } },
+        annotation: false
+      },
+      scales: {
+        y: { position: 'left', grid: { color: '#F3F4F6' }, ticks: { callback: v => v + 'M' }, suggestedMin: 250, suggestedMax: 520 },
+        y1: { position: 'right', grid: { display: false }, ticks: { callback: v => v + 'M' }, suggestedMin: -90, suggestedMax: 100 },
+        x: { grid: { display: false } }
+      }
+    },
+    plugins: [{
+      id: 'minLine',
+      afterDraw(chart) {
+        const { ctx, chartArea: ca, scales: { y } } = chart;
+        const yMin = y.getPixelForValue(300);
+        ctx.save();
+        ctx.strokeStyle = '#9CA3AF';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ca.left, yMin); ctx.lineTo(ca.right, yMin); ctx.stroke();
+        ctx.fillStyle = '#6B7280'; ctx.font = '10px -apple-system';
+        ctx.fillText('Operating min: 300M', ca.right - 110, yMin - 4);
+        ctx.restore();
+      }
+    }]
+  });
+
+  // ---- Reserve gauge ----
+  new Chart(document.getElementById('reserveGauge'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Coverage', 'Headroom'],
+      datasets: [{
+        data: [142, 58],
+        backgroundColor: ['#7C3AED', '#F3F4F6'],
+        borderWidth: 0,
+        cutout: '72%'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      circumference: 270, rotation: -135
+    }
+  });
+
+  // ---- Bank position stacked bar ----
+  new Chart(document.getElementById('bankChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Emirates NBD', 'FAB', 'ADCB'],
+      datasets: [
+        { label: 'Operating', data: [142, 88, 64], backgroundColor: '#1A56DB', borderRadius: 4, barThickness: 32 },
+        { label: 'Reserve', data: [78, 56, 38], backgroundColor: '#7C3AED', borderRadius: 4, barThickness: 32 },
+        { label: 'Sweep', data: [12, 6, 3], backgroundColor: '#0D9E6A', borderRadius: 4, barThickness: 32 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 12, font: { size: 11 } } },
+        tooltip: { backgroundColor: '#111827', padding: 8, cornerRadius: 6,
+          callbacks: { label: ctx => ctx.dataset.label + ': AED ' + ctx.raw + 'M' } }
+      },
+      scales: {
+        x: { stacked: true, grid: { color: '#F3F4F6' }, ticks: { callback: v => v + 'M' } },
+        y: { stacked: true, grid: { display: false } }
+      }
+    }
+  });
+
+  // ---- Inflow composition ----
+  new Chart(document.getElementById('inflowChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['License fees', 'Federal allocation', 'Penalties & fines', 'Investment income', 'Other'],
+      datasets: [{
+        data: [62, 24, 8, 4, 2],
+        backgroundColor: ['#1A56DB', '#0D9E6A', '#D97706', '#7C3AED', '#9CA3AF'],
+        borderWidth: 2,
+        borderColor: '#FFFFFF',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, padding: 10, font: { size: 11 } } },
+        tooltip: { backgroundColor: '#111827', padding: 8, cornerRadius: 6,
+          callbacks: { label: ctx => ctx.label + ': ' + ctx.raw + '%' } }
+      }
+    }
+  });
+
+  // ---- Budget vs Actual ----
+  new Chart(document.getElementById('budgetChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Regulatory Ops', 'Tech & Systems', 'Legal & Compliance', 'HR & Admin', 'Outreach'],
+      datasets: [
+        { label: 'Budget', data: [42, 28, 18, 22, 9], backgroundColor: '#E5E7EB', borderRadius: 4, barThickness: 16 },
+        { label: 'Actual', data: [38, 31, 16, 20, 7], backgroundColor: '#1A56DB', borderRadius: 4, barThickness: 16 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 12, font: { size: 11 } } },
+        tooltip: { backgroundColor: '#111827', padding: 8, cornerRadius: 6,
+          callbacks: { label: ctx => ctx.dataset.label + ': AED ' + ctx.raw + 'M' } }
+      },
+      scales: {
+        y: { grid: { color: '#F3F4F6' }, ticks: { callback: v => v + 'M' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // ---- Facility utilization ----
+  new Chart(document.getElementById('facilityChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Working Capital', 'Term Facility A', 'Term Facility B', 'Standby LC'],
+      datasets: [
+        { label: 'Drawn', data: [38, 22, 15, 0], backgroundColor: '#1A56DB', borderRadius: 4, stack: 'a', barThickness: 22 },
+        { label: 'Available', data: [62, 78, 35, 50], backgroundColor: 'rgba(26,86,219,0.15)', borderRadius: 4, stack: 'a', barThickness: 22 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 12, font: { size: 11 } } },
+        tooltip: { backgroundColor: '#111827', padding: 8, cornerRadius: 6,
+          callbacks: { label: ctx => ctx.dataset.label + ': AED ' + ctx.raw + 'M' } }
+      },
+      scales: {
+        x: { stacked: true, grid: { color: '#F3F4F6' }, ticks: { callback: v => v + 'M' } },
+        y: { stacked: true, grid: { display: false } }
+      }
+    }
+  });
+
+  // Tab interaction (visual only)
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', e => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    e.target.classList.add('active');
+  }));
+</script>
+</body>
+</html>
